@@ -1,0 +1,24 @@
+{
+  "name": "code-map-web",
+  "version": "0.7.2",
+  "private": true,
+  "description": "The map page of Code Map, built into one HTML file",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/analyze.test.js"
+  },
+  "dependencies": {
+    "@fontsource/hanken-grotesk": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@tree-sitter-grammars/tree-sitter-kotlin": "1.1.0",
+    "esbuild": "0.28.2",
+    "three": "0.170.0",
+    "tree-sitter-wasms": "0.1.13",
+    "web-tree-sitter": "0.25.10"
+  },
+  "overrides": {
+    "npm-check-updates": "^23.1.0"
+  }
+}

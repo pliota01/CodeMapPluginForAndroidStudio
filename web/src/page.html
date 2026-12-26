@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Code map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTS*/
+:root{color-scheme:dark;--bg:#17181b;--panel:#1f2024;--raise:#2a2c31;--line:#3a3c43;--ink:#eceae5;--dim:#a9a8a4;--hot:#ff8364;--in:#7fb4e8;--ui:"Hanken Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--ui);overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{grid-column:1/-1;background:var(--panel);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 14px;border-bottom:1px solid #000}
+h1{font-size:17px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+.btn{min-height:36px;padding:0 13px;border-radius:7px;background:var(--raise);white-space:nowrap}
+.btn:hover{background:#363941}.btn.main{background:var(--hot);color:#24110b;font-weight:600}
+.seg{display:flex;background:var(--bg);border-radius:8px;padding:3px}
+.seg button{min-height:32px;padding:0 13px;border-radius:6px;color:var(--dim);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink)}
+.find{position:relative;flex:1 1 200px;max-width:420px}
+.find input{width:100%;height:38px;border-radius:7px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+#hits{position:absolute;z-index:9;left:0;right:0;top:42px;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:60vh;overflow:auto;box-shadow:0 14px 34px #0009}
+#hits button{display:block;width:100%;text-align:start;padding:8px 12px}
+#hits button:hover,#hits button.on{background:var(--raise)}#hits small{display:block;color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tools{grid-column:1;display:flex;gap:6px;align-items:center;overflow-x:auto;flex:1 0 100%;scrollbar-width:none}
+#tools>*{flex:none}
+.chip{min-height:34px;padding:0 12px;border-radius:17px;color:var(--dim);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.chip::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--c,transparent);display:var(--dot,block)}
+.chip[aria-pressed=true]{background:var(--raise);color:var(--ink)}
+.gap{width:10px}
+@media(max-width:700px){h1{flex:1 1 40%;max-width:none;font-size:16px}header{padding:8px 10px;gap:8px}.find{flex:1 1 90px}#tools{order:4}main:has(~aside:not([hidden])) #note{display:none}.btn,.seg button,.chip{min-height:40px}#live{display:none}}
+</style>
+<header>
+  <h1 id="title">Code map</h1>
+  <button class="btn main" id="open">Open project</button>
+  <div class="seg" role="group" aria-label="View"><button id="v-screens" aria-pressed="true">Screens</button><button id="v-folders" aria-pressed="false">Folders</button></div>
+  <div class="find"><input id="q" type="search" placeholder="Find a screen, file or function" aria-label="Find" autocomplete="off"><div id="hits" hidden></div></div>
+  <span id="live" style="color:var(--dim);font-size:14px"></span>
+  <div id="tools"></div>
+</header>
+<style>
+main{position:relative;overflow:hidden;touch-action:none}#crumbs{touch-action:pan-x}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels button{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;padding:3px 9px;border-radius:5px;background:#17181bd9;font-weight:600;font-size:14px;will-change:transform}
+#labels button small{font-weight:400;color:var(--dim);font-size:13px;margin-inline-start:6px}
+#labels button.fold{font-weight:400}
+#labels button.sel{background:var(--hot);color:#24110b}#labels button.sel small{color:#5a2a1c}
+#labels button.off{opacity:.4}
+#crumbs{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);display:flex;gap:7px;align-items:center;background:#17181be6;border-radius:8px;padding:4px 12px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#crumbs>*{flex:none}#crumbs button{min-height:36px;color:var(--dim)}#crumbs button:hover{color:var(--ink);text-decoration:underline}#crumbs b{font-weight:600}#crumbs span{color:#6d7078}
+#tip{position:absolute;pointer-events:none;background:#000d;border-radius:6px;padding:5px 9px;font-size:13px;max-width:330px;overflow-wrap:anywhere}
+#pad{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+#pad button{width:42px;height:42px;border-radius:8px;background:var(--raise);font-size:20px}#pad #fit{width:auto;padding:0 14px;font-size:15px}
+#note{position:absolute;left:12px;bottom:12px;right:210px;color:var(--dim);font-size:13px;width:max-content;max-width:calc(100% - 220px);background:#17181bd0;border-radius:5px;padding:2px 6px}
+#note a{color:inherit}
+#msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:14px;background:var(--bg)}
+#msg progress{width:min(300px,70vw);accent-color:var(--hot)}
+#toast button{margin-inline-start:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#menu{position:fixed;z-index:9;min-width:210px;max-width:min(340px,92vw);background:var(--raise);border:1px solid #4a4d55;border-radius:8px;padding:5px;box-shadow:0 8px 24px #0009}
+#menut{padding:5px 10px 6px;color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+#menu button{display:block;width:100%;text-align:start;padding:8px 10px;border-radius:5px}#menu button:hover,#menu button:focus-visible{background:#3f434d}#menu small{display:block;color:var(--dim);font-size:13px}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#17181b;border-radius:7px;padding:8px 14px;max-width:88%}
+main.drop{outline:3px dashed var(--hot);outline-offset:-10px}
+</style>
+<main id="stage">
+  <canvas id="c" aria-label="3D map of the project"></canvas>
+  <div id="labels"></div>
+  <div id="note"></div>
+  <nav id="crumbs" aria-label="Where you are" hidden></nav>
+  <div id="pad"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="fit">See all</button></div>
+  <div id="tip" hidden></div>
+  <div id="msg"><div id="msgt">Loading the Kotlin and Swift readers</div><progress id="bar" max="1" value="0"></progress></div>
+  <div id="toast" role="status" hidden></div>
+</main>
+<div id="menu" hidden><div id="menut"></div><button id="menui"></button></div>
+<style>
+aside{position:relative;width:min(46vw,720px);background:var(--panel);border-inline-start:1px solid #000;display:flex;flex-direction:column;overflow:hidden}
+#grip{position:absolute;left:0;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:2}
+.ph{padding:12px 12px 8px 18px;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;flex:none}
+.ph .acts{display:flex;margin-inline-start:auto}.ico{padding-inline:7px}
+.ph h2{margin:0;font-size:19px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.ph p{flex-basis:100%;margin:0;color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+.ico{min-width:38px;height:38px;border-radius:7px;color:var(--dim)}.ico:hover{background:var(--raise);color:var(--ink)}
+#tabs{display:flex;overflow-x:auto;padding-inline:12px;border-bottom:1px solid var(--line);flex:none;scrollbar-width:thin}
+#tabs button{flex:none;padding:7px 11px 8px;color:var(--dim);text-align:start;line-height:1.25;border-bottom:3px solid transparent;font-size:14px}
+#tabs button small{display:block;font-size:13px;color:var(--c)}
+#tabs button[aria-selected=true]{color:var(--ink);border-color:var(--hot)}
+#links{padding:8px 18px;display:grid;gap:6px;flex:none;border-bottom:1px solid var(--line)}
+#links div{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#links b{font-weight:400;color:var(--c,var(--dim));margin-inline-end:4px;font-size:14px}
+#links button{padding:3px 9px;border-radius:5px;background:var(--raise);font-size:14px;overflow-wrap:anywhere;text-align:start}#links button:hover{background:#3a3d45}
+#shots{display:flex;gap:12px;overflow-x:auto;padding:12px 18px;flex:none;border-bottom:1px solid var(--line)}
+#shots .wait{width:112px;height:230px;border-radius:8px;background:#4a4f5a;padding:10px;font-size:13px}#shots figure{margin:0;flex:none}#shots img{max-height:230px;max-width:min(340px,70vw);display:block;border-radius:8px;background:#fff}#shots button{display:block;border-radius:8px;cursor:zoom-in}#shots button:hover img{outline:2px solid var(--in)}#shots figcaption{font-size:13px;color:var(--dim);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#more{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;position:relative}
+#code{flex:1 0 48%;min-height:220px;height:0;overflow:auto;background:#1a1b1e;font:13px/1.55 var(--mono);display:grid;grid-template-columns:auto minmax(0,max-content);align-content:start;tab-size:4}
+#code pre{margin:0;font:inherit;padding:10px 14px}#nums{color:#5d6068;text-align:end;user-select:none;position:sticky;left:0;background:#1a1b1e}
+#code i{font-style:normal}#code .c{color:#7f848c;font-style:italic}#code .k{color:#e0986a}#code .s{color:#85bd84}#code .n{color:#62b8cd}#code .a{color:#cdb957}#code .t{color:#92c5e8}#code .f{color:#74aff5}#code .C{color:#5ccbb0}#code .p{color:#cda1dc}#code .i{color:#b3b6bd}
+#code [data-d]{cursor:pointer}#code [data-d]:hover{text-decoration:underline;text-underline-offset:3px}
+#hl{position:absolute}
+#shots section{flex:none}#shots .row{display:flex;gap:12px}#shots .os{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:8px;padding:8px 10px}
+#shots .oh{display:flex;align-items:center;gap:10px;min-height:26px;margin-bottom:8px}
+#shots .wait{overflow:hidden;overflow-wrap:anywhere}
+.tag{display:inline-block;background:var(--c);color:#121316;border-radius:4px;padding:1px 7px;font-size:13px;font-weight:600;line-height:1.45}#big .tag{margin-inline-end:9px;font-size:14px;color:#121316}
+#links .say{color:var(--dim);font-size:14px}#links .pv{display:block}#links ul{list-style:none;margin:6px 0 2px;padding:0;display:grid;gap:6px}#links li{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
+aside.nocode{width:min(38vw,420px)}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#101114f2;color:var(--ink)}dialog[open]{display:flex;flex-direction:column}
+.bh{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:12px 16px}.bh h2{margin:0;font-size:17px;font-weight:600;overflow-wrap:anywhere}.bh span{color:var(--dim);flex:1}
+.bb{flex:1;min-height:0;display:grid;place-items:center;padding:0 16px 16px}.bb img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:10px;background:#fff}
+@media(max-width:700px){body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}aside{grid-column:1;width:auto!important;height:var(--h,52vh);border-top:1px solid #000}aside.nocode{height:var(--h,auto);max-height:60vh}#code{flex-basis:100%}#grip{bottom:auto;right:0;width:auto;height:12px;cursor:row-resize}#grip:after{content:"";position:absolute;left:50%;top:4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#5d6068}#note{right:180px;bottom:8px;font-size:13px}#shots img{max-height:150px}#shots .wait{height:150px}}
+</style>
+<aside id="panel" hidden>
+  <div id="grip"></div>
+  <div class="ph"><h2 id="pt"></h2><div class="acts"><button class="ico" id="back" hidden>Back</button><button class="ico" id="edit" hidden>Open in editor</button><button class="ico" id="hide" hidden></button><button class="ico" id="x" aria-label="Close panel">Close</button></div><p id="pp"></p></div>
+  <div id="tabs" role="tablist"></div>
+  <div id="more">
+    <div id="shots"></div>
+    <div id="links"></div>
+    <div id="code" tabindex="0"><pre id="nums"></pre><pre id="src"></pre></div>
+  </div>
+</aside>
+<dialog id="big" aria-labelledby="bigt">
+  <div class="bh"><h2 id="bigt"></h2><span id="bign"></span><button class="btn" id="prev">Previous</button><button class="btn" id="next">Next</button><button class="btn" id="bigx">Close</button></div>
+  <div class="bb"><img id="bigi" alt=""></div>
+</dialog>
+<input type="file" id="dir" webkitdirectory multiple hidden>
+<!--DATA-->
+<script type="module">/*VENDOR*/</script>
+<script>/*ANALYZE*/</script>
+<script type="module">/*APP*/</script>
+</body>
+</html>

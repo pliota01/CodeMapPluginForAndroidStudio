@@ -1,0 +1,5 @@
+<idea-plugin>
+  <extensions defaultExtensionNs="dev.codemap.studio">
+    <browser implementation="dev.codemap.JcefBrowser"/>
+  </extensions>
+</idea-plugin>

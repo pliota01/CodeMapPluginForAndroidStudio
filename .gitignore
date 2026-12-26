@@ -1,0 +1,9 @@
+# built files
+plugin/out/
+node_modules/
+__pycache__/
+*.zip
+# system and editor files
+.DS_Store
+.idea/
+*.iml
