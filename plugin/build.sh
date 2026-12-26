@@ -13,7 +13,7 @@ rm -rf out/classes out/stubs out/zip
 mkdir -p out/stubs out/classes out/zip/code-map/lib
 "$JAVA_HOME/bin/javac" -proc:none -cp "$CP" -d out/stubs $(find stubs -name '*.java')
 "$JAVA_HOME/bin/java" -cp "$K/kotlin-compiler.jar:$K/kotlin-stdlib.jar:$K/kotlin-script-runtime.jar:$K/kotlin-reflect.jar:$K/kotlinx-coroutines-core-jvm.jar:$K/kotlin-daemon-client.jar:$K/annotations-13.0.jar" \
-  org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 25 -module-name code-map \
+  org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 25 -jvm-default no-compatibility -module-name code-map \
   -Xskip-metadata-version-check -cp "$CP:out/stubs" -d out/classes $(find src -name '*.kt')
 cp -R res/. out/classes/
 cp ../LICENSE ../THIRD-PARTY-NOTICES.md out/classes/META-INF/

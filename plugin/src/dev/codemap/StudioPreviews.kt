@@ -43,18 +43,20 @@ import kotlin.concurrent.withLock
  */
 class StudioPreviews(private val project: Project) : PreviewProvider {
     @Volatile private var lastBuild = 0L
+    @Volatile private var building = false
     private val one = ReentrantLock() // one picture at a time, so typing stays smooth
 
     override fun build() = manager().compileProject()
     override fun watchBuilds(parent: Disposable, changed: () -> Unit) = manager().addBuildListener(parent, object : ProjectSystemBuildManager.BuildListener {
-        override fun buildCompleted(result: ProjectSystemBuildManager.BuildResult) { if (result.status == ProjectSystemBuildManager.BuildStatus.SUCCESS) { lastBuild = System.currentTimeMillis(); changed() } }
+        override fun buildStarted(mode: ProjectSystemBuildManager.BuildMode) { building = true }
+        override fun buildCompleted(result: ProjectSystemBuildManager.BuildResult) { building = false; if (result.status == ProjectSystemBuildManager.BuildStatus.SUCCESS) { lastBuild = System.currentTimeMillis(); changed() } }
     })
     private fun manager() = project.getProjectSystem().getBuildManager()
 
     override fun render(path: String, function: String): PreviewResult = one.withLock {
         if (project.isDisposed) return problem("failed", "The project is closed.")
         if (DumbService.isDumb(project)) return problem("indexing", "Android Studio is still indexing.")
-        if (manager().isBuilding) return problem("indexing", "A build is running.")
+        if (building) return problem("indexing", "A build is running.")
         try { draw(path, function) } catch (e: com.intellij.openapi.progress.ProcessCanceledException) { problem("indexing", "Android Studio is busy.") }
         catch (e: LinkageError) { throw e } catch (e: Exception) { thisLogger().warn("Preview $function", e); problem("failed", e.message ?: e.javaClass.simpleName) }
     }
@@ -62,7 +64,7 @@ class StudioPreviews(private val project: Project) : PreviewProvider {
     /** Draws once, and once more if Android Studio was using an older compiled copy of the file than the last build made. */
     private fun draw(path: String, function: String): PreviewResult {
         val file = LocalFileSystem.getInstance().findFileByNioFile(Path.of(path)) ?: return problem("failed", "File not found")
-        val facet = ReadAction.compute<AndroidFacet?, RuntimeException> { ProjectFileIndex.getInstance(project).getModuleForFile(file)?.findAndroidModule()?.let { AndroidFacet.getInstance(it) } }
+        val facet = ReadAction.computeBlocking<AndroidFacet?, RuntimeException> { ProjectFileIndex.getInstance(project).getModuleForFile(file)?.findAndroidModule()?.let { AndroidFacet.getInstance(it) } }
             ?: return problem("failed", "This module has no Android target, and Android Studio needs one to draw previews.")
         val target = AndroidBuildTargetReference.from(facet, file)
         if (lastBuild > quickCopy(target)) useBuild(target, facet)
@@ -93,7 +95,7 @@ class StudioPreviews(private val project: Project) : PreviewProvider {
     private fun drawOnce(file: com.intellij.openapi.vfs.VirtualFile, target: AndroidBuildTargetReference, element: ComposePreviewElementInstance<*>, last: Boolean): PreviewResult? {
         val facet = target.facet
         val service = StudioRenderService.getInstance(project); val log = service.createLogger(project)
-        val (module, look) = ReadAction.compute<Pair<AndroidFacetRenderModelModule, com.android.tools.configurations.Configuration>, RuntimeException> {
+        val (module, look) = ReadAction.computeBlocking<Pair<AndroidFacetRenderModelModule, com.android.tools.configurations.Configuration>, RuntimeException> {
             val c = ConfigurationManager.getOrCreateInstance(facet.module).getConfiguration(file); element.applyTo(c) { it.settings.getDefaultPreviewDevice() }
             AndroidFacetRenderModelModule(target) to c
         }

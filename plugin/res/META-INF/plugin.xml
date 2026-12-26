@@ -1,15 +1,22 @@
 <idea-plugin>
   <id>dev.codemap.studio</id>
   <name>Code Map</name>
-  <version>0.7.2</version>
-  <vendor>Code Map</vendor>
+  <version>0.7.3</version>
+  <vendor url="https://github.com/pliota01/CodeMapPluginForAndroidStudio">Code Map</vendor>
   <idea-version since-build="262"/>
   <description><![CDATA[
     A 3D map of your project inside Android Studio. Screens stand next to their view models, state, events
     and components, with arrows for navigation. Folders show main files and helpers. Compose previews are drawn
     with Android Studio's own renderer and shown beside the code. Runs on your computer only.
   ]]></description>
+  <change-notes><![CDATA[
+    <ul>
+      <li>For Android Studio only: the previews need parts that other IDEs don't have.</li>
+      <li>Fewer calls to outdated IDE functions.</li>
+    </ul>
+  ]]></change-notes>
   <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.androidstudio</depends>
   <depends optional="true" config-file="codemap-jcef.xml">com.intellij.modules.jcef</depends>
   <depends>org.jetbrains.android</depends>
   <depends>com.android.tools.design</depends>

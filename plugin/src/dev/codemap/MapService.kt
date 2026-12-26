@@ -52,8 +52,8 @@ class MapService(private val project: Project) : Disposable, Host {
     override fun greeting() = waiting.also { waiting = null }
     fun current(file: VirtualFile?) { val s = server ?: return; val p = file?.takeIf { it.isInLocalFileSystem }?.let { s.relative(Path.of(it.path)) } ?: return; s.send("current", mapOf("path" to p)) }
 
-    override fun unsaved(): Map<String, Pair<Long, String>> = ReadAction.compute<Map<String, Pair<Long, String>>, RuntimeException> {
-        val docs = FileDocumentManager.getInstance(); val s = server ?: return@compute emptyMap()
+    override fun unsaved(): Map<String, Pair<Long, String>> = ReadAction.computeBlocking<Map<String, Pair<Long, String>>, RuntimeException> {
+        val docs = FileDocumentManager.getInstance(); val s = server ?: return@computeBlocking emptyMap()
         docs.unsavedDocuments.mapNotNull { d -> val f = docs.getFile(d)?.takeIf { it.isInLocalFileSystem } ?: return@mapNotNull null; val p = s.relative(Path.of(f.path)) ?: return@mapNotNull null; p to (d.modificationStamp to d.text) }.toMap()
     }
     /** The file opened by a single tap, and its text's stamp then. Used on the UI thread only. */

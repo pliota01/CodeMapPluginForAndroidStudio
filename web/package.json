@@ -1,6 +1,6 @@
 {
   "name": "code-map-web",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "description": "The map page of Code Map, built into one HTML file",
   "license": "MIT",
